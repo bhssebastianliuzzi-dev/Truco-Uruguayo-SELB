@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Truco">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Truco Uruguayo</title>
+<style>
+  :root{
+    --verde:#0b3d2e; --verde2:#124f3b; --verde3:#0a3325;
+    --oro:#e8b84b; --oro2:#f2cf7a;
+    --rojo:#c0392b; --crema:#f7f1e1; --txt:#f7f1e1;
+    --card:#ffffff; --sombra:rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(160deg,var(--verde) 0%,var(--verde3) 100%);
+    color:var(--txt); min-height:100vh; padding:16px 14px 40px;
+  }
+  h1{font-family:Georgia,'Times New Roman',serif;font-style:italic;text-align:center;
+     margin:4px 0 2px;font-size:2rem;letter-spacing:1px;color:var(--oro);
+     text-shadow:2px 2px 0 rgba(0,0,0,.4);}
+  .sub{text-align:center;font-size:.78rem;opacity:.8;margin-bottom:16px;letter-spacing:.5px;}
+  .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+         border-radius:16px;padding:14px;margin-bottom:16px;backdrop-filter:blur(4px);}
+  .panel h2{margin:0 0 10px;font-size:1rem;color:var(--oro2);letter-spacing:.5px;
+            display:flex;align-items:center;gap:8px;}
+  .label{font-size:.8rem;opacity:.85;margin:10px 0 6px;font-weight:600;}
+  .palos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .palo-btn{padding:12px 4px;border:2px solid rgba(255,255,255,.2);border-radius:12px;
+            background:rgba(255,255,255,.05);color:var(--txt);font-size:.82rem;font-weight:700;
+            cursor:pointer;transition:.15s;text-align:center;line-height:1.3;}
+  .palo-btn .ic{font-size:1.4rem;display:block;}
+  .palo-btn.sel{background:var(--oro);color:var(--verde);border-color:var(--oro2);
+                box-shadow:0 0 0 3px rgba(232,184,75,.3);}
+  .palo-btn.rojo .ic{color:#e74c3c;} .palo-btn.sel.rojo .ic{color:var(--verde);}
+  .valores{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px;}
+  .val-btn{padding:11px 0;border:2px solid rgba(255,255,255,.2);border-radius:10px;
+           background:rgba(255,255,255,.05);color:var(--txt);font-size:.95rem;font-weight:700;cursor:pointer;transition:.15s;}
+  .val-btn.sel{background:var(--oro);color:var(--verde);border-color:var(--oro2);
+               box-shadow:0 0 0 3px rgba(232,184,75,.3);}
+  .val-btn:disabled{opacity:.25;cursor:not-allowed;}
+  .carta-box{border:1px dashed rgba(255,255,255,.25);border-radius:14px;padding:10px 12px;margin-bottom:10px;}
+  .carta-box.muestra{border-color:var(--oro);background:rgba(232,184,75,.08);}
+  .carta-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .carta-head strong{font-size:.9rem;}
+  .carta-actual{font-size:.85rem;color:var(--oro2);font-weight:700;min-height:1.1em;}
+  .btn-primary{width:100%;padding:15px;border:none;border-radius:14px;background:var(--oro);
+               color:var(--verde);font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:6px;
+               box-shadow:0 4px 12px var(--sombra);letter-spacing:.5px;}
+  .btn-primary:active{transform:translateY(1px);}
+  .btn-ghost{width:100%;padding:15px;border:2px solid rgba(255,255,255,.25);border-radius:14px;
+             background:rgba(11,61,46,0.9);color:var(--crema);font-size:1.05rem;font-weight:700;cursor:pointer;margin-top:8px;}
+  #resultado{display:none;}
+  .res-card{background:var(--card);color:#222;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px var(--sombra);}
+  .res-card h3{margin:0 0 10px;font-size:.95rem;color:var(--verde);border-bottom:2px solid var(--oro);padding-bottom:6px;}
+  .sena-row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid #eee;}
+  .sena-row:last-child{border-bottom:none;}
+  .sena-carta{flex:0 0 92px;font-weight:800;font-size:.9rem;color:var(--verde2);}
+  .sena-carta small{display:block;font-weight:600;color:#888;font-size:.72rem;}
+  .sena-desc{flex:1;font-size:.9rem;}
+  .sena-desc .tipo{display:inline-block;font-size:.66rem;font-weight:800;padding:2px 7px;border-radius:20px;
+                   color:#fff;margin-right:6px;vertical-align:middle;}
+  .t-pieza{background:#8e44ad;} .t-mata{background:#c0392b;} .t-liga{background:#2980b9;}
+  .t-negra{background:#555;} .t-comodin{background:#d35400;}
+  .sin-sena{color:#999;font-style:italic;font-size:.85rem;}
+  .punto-big{text-align:center;padding:6px 0;}
+  .punto-num{font-size:2.6rem;font-weight:900;color:var(--verde);line-height:1;}
+  .punto-lbl{font-size:.8rem;color:#666;margin-top:2px;}
+  .punto-detalle{font-size:.8rem;color:#555;text-align:center;margin-top:8px;line-height:1.5;
+                 background:#f4f4f4;border-radius:8px;padding:8px;}
+  .flor-si{color:var(--rojo);} 
+  .no-flor{text-align:center;color:#999;font-style:italic;padding:10px;font-size:.85rem;}
+  .aviso{background:#fff8e1;border-left:4px solid var(--oro);color:#5c4a12;font-size:.8rem;
+         padding:8px 10px;border-radius:6px;margin-top:8px;line-height:1.45;}
+  .err{background:#fdecea;border-left:4px solid var(--rojo);color:#922;font-size:.85rem;
+       padding:10px;border-radius:8px;margin-top:8px;display:none;}
+  footer{text-align:center;font-size:.7rem;opacity:.55;margin-top:22px;line-height:1.6;}
+  .muestra-mini{font-size:.72rem;opacity:.75;font-weight:600;}
+</style>
+</head>
+<body>
+  <h1>Truco Uruguayo</h1>
+  <div class="sub">La app que te ayuda a entender, practicar y disfrutar el turco uruguayo.</div>
+
+  <div class="panel">
+    <h2>🃏 La Muestra</h2>
+    <div class="carta-box muestra" data-slot="muestra">
+      <div class="carta-head"><strong>Carta de la muestra</strong>
+        <span class="carta-actual" data-echo="muestra">— sin elegir —</span></div>
+      <div class="label">Palo</div>
+      <div class="palos" data-palos="muestra"></div>
+      <div class="label">Valor</div>
+      <div class="valores" data-valores="muestra"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>✋ Tu mano (3 cartas)</h2>
+    <div class="carta-box" data-slot="0">
+      <div class="carta-head"><strong>Carta 1</strong><span class="carta-actual" data-echo="0">— sin elegir —</span></div>
+      <div class="label">Palo</div><div class="palos" data-palos="0"></div>
+      <div class="label">Valor</div><div class="valores" data-valores="0"></div>
+    </div>
+    <div class="carta-box" data-slot="1">
+      <div class="carta-head"><strong>Carta 2</strong><span class="carta-actual" data-echo="1">— sin elegir —</span></div>
+      <div class="label">Palo</div><div class="palos" data-palos="1"></div>
+      <div class="label">Valor</div><div class="valores" data-valores="1"></div>
+    </div>
+    <div class="carta-box" data-slot="2">
+      <div class="carta-head"><strong>Carta 3</strong><span class="carta-actual" data-echo="2">— sin elegir —</span></div>
+      <div class="label">Palo</div><div class="palos" data-palos="2"></div>
+      <div class="label">Valor</div><div class="valores" data-valores="2"></div>
+    </div>
+    <button class="btn-primary" id="calcular">CALCULAR</button>
+    <button class="btn-ghost" id="limpiar">LIMPIAR TODO</button>
+    <div class="err" id="error"></div>
+  </div>
+
+  <div id="resultado">
+    <div class="res-card">
+      <h3>🤫 Señas para hacerle a tu compañero:</h3>
+      <div id="senas"></div>
+    </div>
+    <div class="res-card">
+      <h3>Envido:</h3>
+      <div id="envido"></div>
+    </div>
+    <div class="res-card">
+      <h3>🌸 Flor:</h3>
+      <div id="flor"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📖 Reglas del juego</h2>
+    <p style="font-size:.85rem;opacity:.9;margin:0 0 10px;line-height:1.5;">
+      Descargá el PDF con la guía completa de cómo se juega al truco uruguayo.</p>
+    <button class="btn-primary" id="descargar">⬇️ Descargar PDF de ayuda</button>
+  </div>
+
+  <footer>
+    Truco Uruguayo · Asistente de señas y calculadora de puntos.<br>
+    Agregala a tu pantalla de inicio para acceso directo 📱<br>
+    SELB
+  </footer>
+
+<script>
+/* ============ MODELO DE DATOS ============ */
+const PALOS = [
+  {id:'espada', nom:'Espada', ic:'⚔️', rojo:false},
+  {id:'basto',  nom:'Basto',  ic:'🪵', rojo:false},
+  {id:'oro',    nom:'Oro',    ic:'🪙', rojo:true},
+  {id:'copa',   nom:'Copa',   ic:'🍷', rojo:true},
+];
+const VALORES = [1,2,3,4,5,6,7,10,11,12]; // baraja española sin 8 y 9
+
+/* Valor numérico para envido/flor. Las "negras" (10,11,12) suman 0. */
+function valorNumerico(v){ return v>=10 ? 0 : v; }
+
+/* Piezas: solo si la carta es del palo de la muestra.
+   valor de pieza según el número. El 12 es comodín (toma valor de la pieza-muestra). */
+const PIEZA_PTS = {2:30, 4:29, 5:28, 11:27, 10:27};
+
+/* ¿Es pieza esta carta dada la muestra? Devuelve puntos de pieza o null. */
+function puntosPieza(carta, muestra){
+  if(!carta || !muestra) return null;
+  if(carta.palo !== muestra.palo) return null;
+  // Comodín: 12 del palo de la muestra toma el valor de la pieza que está en la muestra
+  if(carta.valor === 12){
+    if(PIEZA_PTS[muestra.valor] !== undefined) return {pts:PIEZA_PTS[muestra.valor], comodin:true, imita:muestra.valor};
+    return null; // si la muestra no es una pieza, el 12 no es comodín
+  }
+  if(PIEZA_PTS[carta.valor] !== undefined) return {pts:PIEZA_PTS[carta.valor], comodin:false};
+  return null;
+}
+
+/* ============ SEÑAS ============
+   Cada entrada: función que decide si aplica a una carta (según muestra) y qué seña.
+   Prioridad: PIEZA (incl. comodín) > MATA > LIGA > NEGRA. */
+function senaDeCarta(carta, muestra){
+  const p = puntosPieza(carta, muestra);
+  if(p){
+    if(p.comodin){
+      const base = SENA_PIEZA[p.imita];
+      return {tipo:'comodin', pts:p.pts,
+        sena:'COMODÍN — se usa la misma seña de la pieza en muestra: '+ (base? base.sena : '(según la pieza)'),
+        detalle:'12 de '+muestra.palo+' (mismo palo que la muestra)'};
+    }
+    const s = SENA_PIEZA[carta.valor];
+    return {tipo:'pieza', pts:p.pts, sena:s.sena, detalle:'Pieza de '+muestra.palo};
+  }
+  // MATAS
+  if(carta.valor===1 && carta.palo==='espada') return {tipo:'mata', sena:'Boca al costado, lado DERECHO', detalle:'1 de espada'};
+  if(carta.valor===1 && carta.palo==='basto')  return {tipo:'mata', sena:'Boca al costado, lado DERECHO', detalle:'1 de basto'};
+  if(carta.valor===7 && carta.palo==='espada') return {tipo:'mata', sena:'Boca al costado, lado IZQUIERDO', detalle:'7 de espada'};
+  if(carta.valor===7 && carta.palo==='oro')    return {tipo:'mata', sena:'Boca al costado, lado IZQUIERDO', detalle:'7 de oro'};
+  // LIGAS
+  if(carta.valor===3) return {tipo:'liga', sena:'Morder labios', detalle:'3 (todos)'};
+  if(carta.valor===2) return {tipo:'liga', sena:'Boca abierta', detalle:'2 (todos menos muestra)'};
+  if(carta.valor===1 && (carta.palo==='oro'||carta.palo==='copa')) return {tipo:'liga', sena:'Lengua afuera', detalle:'1 de '+carta.palo};
+  // NEGRAS (cerrar ojos) — 12,11,10 (menos muestra), 7 de basto/copa, 6, 5, 4
+  if(carta.valor===12) return {tipo:'negra', sena:'Cerrar ojos', detalle:'12 (todos menos palo de pieza en muestra)'};
+  if(carta.valor===11) return {tipo:'negra', sena:'Cerrar ojos', detalle:'11'};
+  if(carta.valor===10) return {tipo:'negra', sena:'Cerrar ojos', detalle:'10'};
+  if(carta.valor===7 && (carta.palo==='basto'||carta.palo==='copa')) return {tipo:'negra', sena:'Cerrar ojos', detalle:'7 de '+carta.palo};
+  if(carta.valor===6) return {tipo:'negra', sena:'Cerrar ojos', detalle:'6 (todos)'};
+  if(carta.valor===5) return {tipo:'negra', sena:'Cerrar ojos', detalle:'5'};
+  if(carta.valor===4) return {tipo:'negra', sena:'Cerrar ojos', detalle:'4'};
+  return {tipo:null, sena:null, detalle:'Sin seña específica'};
+}
+const SENA_PIEZA = {
+  2:{sena:'Cejas arriba'}, 4:{sena:'Beso'}, 5:{sena:'Nariz / Chancho'},
+  11:{sena:'Guiño ojo DERECHO'}, 10:{sena:'Guiño ojo IZQUIERDO'}
+};
+
+/* ============ ENVIDO ============
+   Con pieza: pts de UNA pieza + valor numérico de la carta siguiente de mayor valor numérico.
+   Sin pieza: 2 del mismo palo -> 20 + valores numéricos; si no, mayor valor numérico suelto.
+   Se elige la mejor combinación posible entre las 3 cartas. */
+function calcularEnvido(mano, muestra){
+  // clasificar
+  const piezas = [], noPiezas = [];
+  mano.forEach(c=>{
+    const p = puntosPieza(c, muestra);
+    if(p) piezas.push({carta:c, pts:p.pts});
+    else noPiezas.push(c);
+  });
+  let best = {pts:-1, detalle:''};
+
+  // Opción A: usar UNA pieza + la mejor otra carta (cualquiera de las otras 2, por valor numérico)
+  if(piezas.length>0){
+    piezas.forEach(pz=>{
+      // "carta siguiente de mayor valor numérico" entre las restantes (piezas cuentan su valor numérico de carta)
+      const otras = mano.filter(c=>c!==pz.carta);
+      let mejorOtra = 0, cartaOtra=null;
+      otras.forEach(c=>{ const vn=valorNumerico(c.valor); if(vn>=mejorOtra){mejorOtra=vn; cartaOtra=c;} });
+      const total = pz.pts + mejorOtra;
+      if(total>best.pts) best = {pts:total,
+        detalle:`Pieza (${nombreCorto(pz.carta)}) = ${pz.pts} + ${mejorOtra} (${cartaOtra?nombreCorto(cartaOtra):'—'}) `};
+    });
+  }
+  // Opción B: 2 cartas del mismo palo (20 + valores). Considera todos los pares del mismo palo.
+  for(let i=0;i<mano.length;i++){
+    for(let j=i+1;j<mano.length;j++){
+      if(mano[i].palo===mano[j].palo){
+        const total = 20 + valorNumerico(mano[i].valor) + valorNumerico(mano[j].valor);
+        if(total>best.pts) best = {pts:total,
+          detalle:`20 + ${valorNumerico(mano[i].valor)} (${nombreCorto(mano[i])}) + ${valorNumerico(mano[j].valor)} (${nombreCorto(mano[j])})`};
+      }
+    }
+  }
+  // Opción C: cartas de distinto palo -> mayor valor numérico suelto
+  let mejorSuelta=0, cartaS=null;
+  mano.forEach(c=>{ const vn=valorNumerico(c.valor); if(vn>mejorSuelta){mejorSuelta=vn; cartaS=c;} });
+  if(mejorSuelta>best.pts) best = {pts:mejorSuelta, detalle:`Carta más alta: ${mejorSuelta} (${cartaS?nombreCorto(cartaS):'—'})`};
+  if(best.pts<0) best={pts:0, detalle:'—'};
+  return best;
+}
+
+/* ============ FLOR ============
+   Requiere una de:
+   - 3 cartas del mismo palo
+   - 1 pieza + 2 cartas del mismo palo (entre sí)
+   - 2 piezas + 1 carta
+   Puntos: se cuentan las TRES cartas en mano.
+   Regla de piezas: pieza más alta pts completos + SEGUNDO DÍGITO de la 2da pieza + valor numérico del resto. */
+function calcularFlor(mano, muestra){
+  const piezas=[], resto=[];
+  mano.forEach(c=>{ const p=puntosPieza(c,muestra); if(p) piezas.push({carta:c,pts:p.pts}); else resto.push(c); });
+
+  // 3 piezas: pieza más alta + 2º dígito de la 2da pieza + 2º dígito de la 3ra pieza
+  if(piezas.length===3){
+    piezas.sort((a,b)=>b.pts-a.pts);
+    const alta=piezas[0], seg=piezas[1], ter=piezas[2];
+    const segDigito = seg.pts % 10;
+    const terDigito = ter.pts % 10;
+    const total = alta.pts + segDigito + terDigito;
+    return {tiene:true, pts:total,
+      detalle:`${alta.pts} (${nombreCorto(alta.carta)}) + ${segDigito} (2º dígito de ${seg.pts}) + ${terDigito} (2º dígito de ${ter.pts})`};
+  }
+
+  // 2 piezas + 1 carta
+  if(piezas.length===2){
+    piezas.sort((a,b)=>b.pts-a.pts);
+    const alta=piezas[0], seg=piezas[1];
+    const segDigito = seg.pts % 10;                 // segundo dígito de los pts de la 2da pieza
+    const cartaRest = resto[0];
+    const vnRest = cartaRest ? valorNumerico(cartaRest.valor) : 0;
+    const total = alta.pts + segDigito + vnRest;
+    return {tiene:true, pts:total,
+      detalle:`${alta.pts} (${nombreCorto(alta.carta)}) + ${segDigito} (2º dígito de ${seg.pts}) + ${vnRest} (${cartaRest?nombreCorto(cartaRest):'—'})`};
+  }
+
+  // 1 pieza + 2 cartas del mismo palo entre sí
+  if(piezas.length===1 && resto.length===2 && resto[0].palo===resto[1].palo){
+    const pz=piezas[0];
+    const total = pz.pts + valorNumerico(resto[0].valor) + valorNumerico(resto[1].valor);
+    return {tiene:true, pts:total,
+      detalle:`${pz.pts} (${nombreCorto(pz.carta)}) + ${valorNumerico(resto[0].valor)} (${nombreCorto(resto[0])}) + ${valorNumerico(resto[1].valor)} (${nombreCorto(resto[1])})`};
+  }
+
+  // 3 del mismo palo (sin piezas)
+  if(piezas.length===0){
+    const p0=mano[0].palo;
+    if(mano.every(c=>c.palo===p0)){
+      const total = mano.reduce((s,c)=>s+valorNumerico(c.valor),0);
+      return {tiene:true, pts:total,
+        detalle:`${valorNumerico(mano[0].valor)} + ${valorNumerico(mano[1].valor)} + ${valorNumerico(mano[2].valor)} (${p0}, negras=0)`};
+    }
+  }
+  return {tiene:false};
+}
+
+/* ============ HELPERS DE NOMBRE ============ */
+function nombreValor(v){ return v; }
+function nombrePalo(id){ const p=PALOS.find(x=>x.id===id); return p?p.nom:id; }
+function nombreCorto(c){ return c.valor+' '+nombrePalo(c.palo); }
+function nombreCartaLargo(c){ return c.valor+' de '+nombrePalo(c.palo); }
+
+/* ============ ESTADO / UI ============ */
+const estado = { muestra:null, mano:[null,null,null] };
+
+function initSelectores(){
+  document.querySelectorAll('[data-palos]').forEach(cont=>{
+    const slot = cont.getAttribute('data-palos');
+    PALOS.forEach(p=>{
+      const b=document.createElement('button');
+      b.className='palo-btn'+(p.rojo?' rojo':'');
+      b.innerHTML=`<span class="ic">${p.ic}</span>${p.nom}`;
+      b.onclick=()=>selPalo(slot,p.id,b);
+      cont.appendChild(b);
+    });
+  });
+  document.querySelectorAll('[data-valores]').forEach(cont=>{
+    const slot=cont.getAttribute('data-valores');
+    VALORES.forEach(v=>{
+      const b=document.createElement('button');
+      b.className='val-btn'; b.textContent=v; b.dataset.v=v;
+      b.onclick=()=>selValor(slot,v,b);
+      cont.appendChild(b);
+    });
+  });
+}
+function slotObj(slot){
+  if(slot==='muestra'){ if(!estado.muestra) estado.muestra={palo:null,valor:null}; return estado.muestra; }
+  const i=+slot; if(!estado.mano[i]) estado.mano[i]={palo:null,valor:null}; return estado.mano[i];
+}
+function selPalo(slot,palo,btn){
+  const o=slotObj(slot); o.palo=palo;
+  btn.parentElement.querySelectorAll('.palo-btn').forEach(x=>x.classList.remove('sel'));
+  btn.classList.add('sel');
+  echo(slot);
+}
+function selValor(slot,v,btn){
+  const o=slotObj(slot); o.valor=v;
+  btn.parentElement.querySelectorAll('.val-btn').forEach(x=>x.classList.remove('sel'));
+  btn.classList.add('sel');
+  echo(slot);
+}
+function echo(slot){
+  const o=slotObj(slot);
+  const el=document.querySelector(`[data-echo="${slot}"]`);
+  if(o.palo&&o.valor) el.textContent=o.valor+' de '+nombrePalo(o.palo);
+  else if(o.valor) el.textContent=o.valor+' de …';
+  else if(o.palo) el.textContent='… de '+nombrePalo(o.palo);
+  else el.textContent='— sin elegir —';
+}
+
+function completa(o){ return o && o.palo && o.valor; }
+
+document.getElementById('calcular').onclick=()=>{
+  const err=document.getElementById('error'); err.style.display='none';
+  if(!completa(estado.muestra)){ return mostrarErr('Elegí la carta de la muestra (palo y valor).'); }
+  if(!estado.mano.every(completa)){ return mostrarErr('Completá las 3 cartas de tu mano (palo y valor cada una).'); }
+  // detectar cartas repetidas (misma carta física)
+  const all=[estado.muestra,...estado.mano].map(c=>c.valor+'-'+c.palo);
+  const dup=all.find((x,i)=>all.indexOf(x)!==i);
+  if(dup){ return mostrarErr('Hay cartas repetidas: en una baraja no puede haber dos cartas iguales. Revisá tu selección.'); }
+  render();
+};
+function mostrarErr(m){ const e=document.getElementById('error'); e.textContent='⚠️ '+m; e.style.display='block';
+  document.getElementById('resultado').style.display='none'; }
+
+function render(){
+  const muestra=estado.muestra, mano=estado.mano;
+  // SEÑAS
+  const cont=document.getElementById('senas'); cont.innerHTML='';
+  let algunaSena=false;
+  mano.forEach((c,i)=>{
+    const s=senaDeCarta(c,muestra);
+    const row=document.createElement('div'); row.className='sena-row';
+    let tipoTag='';
+    if(s.tipo){ algunaSena=true;
+      const cls={pieza:'t-pieza',mata:'t-mata',liga:'t-liga',negra:'t-negra',comodin:'t-comodin'}[s.tipo];
+      const lbl={pieza:'PIEZA',mata:'MATA',liga:'LIGA',negra:'NEGRA',comodin:'COMODÍN'}[s.tipo];
+      tipoTag=`<span class="tipo ${cls}">${lbl}${s.pts?(' · '+s.pts):''}</span>`;
+    }
+    row.innerHTML=`<div class="sena-carta">${nombreCartaLargo(c)}<small>${s.detalle||''}</small></div>
+                   <div class="sena-desc">${tipoTag}${ s.sena? s.sena : '<span class="sin-sena">Sin seña — no revelás nada</span>'}</div>`;
+    cont.appendChild(row);
+  });
+  if(!algunaSena){
+    const n=document.createElement('div'); n.className='no-flor';
+    n.textContent='Ninguna de tus cartas lleva seña. No tenés que señalar nada.';
+    cont.appendChild(n);
+  }
+
+  // FLOR primero (porque si hay flor el envido no se juega)
+  const fl=calcularFlor(mano,muestra);
+  const florDiv=document.getElementById('flor');
+  if(fl.tiene){
+    florDiv.innerHTML=`<div class="punto-big">
+        <div class="punto-num flor-si">${Math.min(fl.pts,47)}</div>
+        <div class="punto-lbl">puntos de FLOR 🌸</div></div>
+      <div class="punto-detalle">${fl.detalle}</div>
+      <div class="aviso"><b>¡Tenés FLOR!</b> Se canta en la 1ª mano. No se puede mentir. Como la flor le gana al envido, <b>el envido no se juega</b>.<br>
+      Cantos: FLOR = 3 · FLOR ENVIDO (q) = 5 · CONTRA FLOR AL RESTO (q) = el partido.</div>`;
+  } else {
+    florDiv.innerHTML=`<div class="no-flor">No tenés flor con estas cartas.</div>`;
+  }
+
+  // ENVIDO
+  const en=calcularEnvido(mano,muestra);
+  const envDiv=document.getElementById('envido');
+  let avisoFlor = fl.tiene ? `<div class="aviso">Ojo: al tener <b>flor</b>, el envido no se juega. Este número es informativo.</div>`:'';
+  envDiv.innerHTML=`<div class="punto-big">
+      <div class="punto-num">${Math.min(en.pts,37)}</div>
+      <div class="punto-lbl">puntos de ENVIDO</div></div>
+    <div class="punto-detalle">${en.detalle}</div>${avisoFlor}`;
+
+  document.getElementById('resultado').style.display='block';
+  document.getElementById('resultado').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+document.getElementById('limpiar').onclick=()=>{
+  estado.muestra=null; estado.mano=[null,null,null];
+  document.querySelectorAll('.palo-btn,.val-btn').forEach(b=>b.classList.remove('sel'));
+  document.querySelectorAll('.carta-actual').forEach(e=>e.textContent='— sin elegir —');
+  document.getElementById('resultado').style.display='none';
+  document.getElementById('error').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+document.getElementById('descargar').onclick=()=>{
+  const a=document.createElement('a');
+  const url = new URL('TRUCO.pdf', window.location.href);
+  url.searchParams.set('v', Date.now().toString());
+  a.href = url.toString();
+  a.download = 'Reglas-Truco-Uruguayo.pdf';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+initSelectores();
+if('serviceWorker' in navigator){ /* opcional para offline */ }
+</script>
+</body>
+</html>

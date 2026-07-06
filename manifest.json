@@ -1,0 +1,13 @@
+{
+  "name": "Truco Uruguayo — Señas y Puntos",
+  "short_name": "Truco",
+  "description": "Calculadora de señas, envido y flor para el truco uruguayo.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b3d2e",
+  "theme_color": "#0b3d2e",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
