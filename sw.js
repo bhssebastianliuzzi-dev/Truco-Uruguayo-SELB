@@ -2,7 +2,7 @@
    Estrategia: primero intenta la red (para tener siempre la última versión)
    y si no hay internet usa la copia guardada.
    Si se agregan archivos nuevos a la app, sumarlos a ARCHIVOS y cambiar CACHE. */
-const CACHE = 'truco-v1.3';
+const CACHE = 'truco-v1.4';
 const ARCHIVOS = ['./', 'index.html', 'ocr-cartas.js', 'manifest.json', 'icon.png', 'TRUCO.pdf'];
 
 self.addEventListener('install', e => {
