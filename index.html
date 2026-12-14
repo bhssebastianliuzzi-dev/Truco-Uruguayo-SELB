@@ -37,7 +37,7 @@
   .icono-camara{width:24px;height:24px;color:var(--oro2);flex-shrink:0;}
 
   /* ===== Ventana de carga por cámara (OCR) ===== */
-  .ocr-fondo{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:none;
+  .ocr-fondo{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);z-index:50;display:none;
              align-items:center;justify-content:center;padding:16px;}
   .ocr-fondo.abierto{display:flex;}
   .ocr-ventana{background:var(--verde2);border:1px solid rgba(255,255,255,.2);border-radius:18px;
@@ -52,17 +52,22 @@
   .ocr-aviso{background:#fdecea;color:#922;border-left:4px solid var(--rojo);border-radius:8px;
              padding:8px 10px;font-size:.85rem;margin-bottom:10px;}
   /* Cámara a pantalla completa con recuadro guía */
-  .ocr-camara{position:fixed;inset:0;background:#000;z-index:60;display:none;}
+  /* Compatible con Safari de iPhone: sin "inset" ni "aspect-ratio", y con capas (z-index)
+     explícitas para que el video no tape el recuadro */
+  .ocr-camara{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:60;display:none;}
   .ocr-camara.abierto{display:block;}
-  .ocr-camara video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
-  .ocr-guia{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
-            width:78vw;max-width:440px;aspect-ratio:1/1.15;border:3px solid var(--oro);border-radius:14px;
-            box-shadow:0 0 0 100vmax rgba(0,0,0,.45);}
+  .ocr-camara video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:1;}
+  .ocr-guia{position:absolute;left:50%;top:44%;z-index:2;
+            -webkit-transform:translate(-50%,-50%) translateZ(0);transform:translate(-50%,-50%) translateZ(0);
+            width:78vw;height:89.7vw;max-width:440px;max-height:506px;
+            border:3px solid var(--oro);border-radius:14px;
+            box-shadow:0 0 0 2000px rgba(0,0,0,.45);pointer-events:none;}
   .ocr-guia::before,.ocr-guia::after{content:"";position:absolute;left:8%;right:8%;border-top:2px dashed rgba(232,184,75,.7);}
   .ocr-guia::before{top:30%;} .ocr-guia::after{top:58%;}
-  .ocr-instruccion{position:absolute;left:0;right:0;top:max(14px,env(safe-area-inset-top));padding:0 18px;
+  .ocr-instruccion,.ocr-controles{z-index:3;-webkit-transform:translateZ(0);transform:translateZ(0);}
+  .ocr-instruccion{position:absolute;left:0;right:0;top:14px;top:max(14px,env(safe-area-inset-top));padding:0 18px;
                    text-align:center;color:#fff;font-size:.9rem;font-weight:700;text-shadow:0 1px 3px #000;}
-  .ocr-controles{position:absolute;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));
+  .ocr-controles{position:absolute;left:0;right:0;bottom:22px;bottom:max(22px,env(safe-area-inset-bottom));
                  display:flex;align-items:center;justify-content:space-around;}
   .ocr-disparo{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:var(--oro);cursor:pointer;}
   .ocr-cancelar-cam{background:none;border:none;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
@@ -559,7 +564,7 @@ function ocrBotones(botones){
 }
 function ocrInicio(){
   ocrPantalla(`<p>Sacale una foto a tus 3 cartas y la app las carga sola.</p>
-    <p>Poné las cartas <b>apiladas</b>, una sobre otra, de forma que se vea la parte de arriba de cada una:
+    <p>Poné las cartas <b>APILADAS</b>, una sobre otra, de forma que se vea la parte de arriba de cada una:
     el <b>número</b> completo y el <b>borde</b> (la línea con cortes) que indica el palo.</p>
     ${ocrBotones([{clase:'btn-primary',id:'ocr-sacar',texto:'Sacar Foto de mi Mano'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
   $('ocr-sacar').onclick = ocrAbrirCamara;
@@ -577,9 +582,28 @@ function ocrCerrar(){
   $('ocr-archivo').value = '';
   ocr.foto = null;
 }
+const esIPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+/* Cuando no se puede usar la cámara dentro de la app, se explica por qué (no hay recuadro)
+   y se ofrece la cámara común del teléfono */
+function ocrSinCamaraIntegrada(motivo){
+  const consejo = esIPhone
+    ? `En iPhone, abrí el link directamente en <b>Safari</b> (no dentro de WhatsApp, Instagram u otra app)
+       y, si lo pide, permití el acceso a la cámara. Si lo rechazaste antes: Ajustes › Safari › Cámara › Permitir.`
+    : `Abrí el link en el navegador del teléfono (Chrome) y permití el acceso a la cámara cuando lo pida.`;
+  ocrPantalla(`<div class="ocr-aviso">${motivo} Por eso no aparece el recuadro guía.</div>
+    <p>${consejo}</p>
+    <p>También podés sacar la foto con la cámara común del teléfono: cartas APILADAS, mostrando el número y el borde de arriba de cada una.</p>
+    ${ocrBotones([{clase:'btn-primary',id:'ocr-alt',texto:'Sacar Foto de mi Mano'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
+  $('ocr-alt').onclick = ()=>$('ocr-archivo').click();
+  $('ocr-cancelar').onclick = ocrCerrar;
+}
 async function ocrAbrirCamara(){
-  // Sin cámara integrada disponible (por ejemplo, página sin https): se usa la cámara del teléfono
-  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ $('ocr-archivo').click(); return; }
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
+    return ocrSinCamaraIntegrada(window.isSecureContext===false
+      ? 'Esta dirección no es segura (https), y el navegador no permite usar la cámara dentro de la app.'
+      : 'Este navegador no permite usar la cámara dentro de la app.');
+  }
   try{
     ocr.stream = await navigator.mediaDevices.getUserMedia({audio:false,
       video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}});
@@ -589,11 +613,11 @@ async function ocrAbrirCamara(){
     await v.play().catch(()=>{});
   }catch(e){
     ocrDetenerCamara();
-    ocrPantalla(`<div class="ocr-aviso">No se pudo abrir la cámara dentro de la app (puede que no hayas dado permiso).</div>
-      <p>Podés sacar la foto con la cámara del teléfono. Acordate: cartas apiladas, mostrando el número y el borde de arriba de cada una.</p>
-      ${ocrBotones([{clase:'btn-primary',id:'ocr-alt',texto:'Sacar Foto de mi Mano'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
-    $('ocr-alt').onclick = ()=>$('ocr-archivo').click();
-    $('ocr-cancelar').onclick = ocrCerrar;
+    const motivo = e && (e.name==='NotAllowedError'||e.name==='SecurityError')
+      ? 'No se dio permiso para usar la cámara.'
+      : e && e.name==='NotFoundError' ? 'No se encontró una cámara disponible.'
+      : 'No se pudo abrir la cámara dentro de la app' + (e && e.name ? ' ('+e.name+').' : '.');
+    ocrSinCamaraIntegrada(motivo);
   }
 }
 /* Recorta del video la zona del recuadro guía (con un margen) */
@@ -662,7 +686,7 @@ function ocrResultado(cartas, canvas){
       ${ocrBotones([{clase:'btn-primary',id:'ocr-utilizar',texto:'Utilizar Estas Cartas'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
     $('ocr-utilizar').onclick=()=>ocrCargarMano(det);
   } else {
-    ocrPantalla(`${foto}<div class="ocr-aviso">No pude leer las 3 cartas. Probá otra foto: cartas apiladas y derechas,
+    ocrPantalla(`${foto}<div class="ocr-aviso">No pude leer las 3 cartas. Probá otra foto: cartas APILADAS y derechas,
       dentro del recuadro, con buena luz y mostrando el número y el borde de arriba de cada una.</div>${lista}
       ${ocrBotones([{clase:'btn-primary',id:'ocr-otra',texto:'Sacar otra foto'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
     $('ocr-otra').onclick=ocrAbrirCamara;
