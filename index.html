@@ -32,6 +32,42 @@
          border-radius:16px;padding:14px;margin-bottom:16px;backdrop-filter:blur(4px);}
   .panel h2{margin:0 0 10px;font-size:1rem;color:var(--oro2);letter-spacing:.5px;
             display:flex;align-items:center;gap:8px;}
+  .btn-camara{margin-left:auto;background:none;border:none;padding:0;cursor:pointer;line-height:0;
+              -webkit-tap-highlight-color:transparent;}
+  .icono-camara{width:24px;height:24px;color:var(--oro2);flex-shrink:0;}
+
+  /* ===== Ventana de carga por cámara (OCR) ===== */
+  .ocr-fondo{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:none;
+             align-items:center;justify-content:center;padding:16px;}
+  .ocr-fondo.abierto{display:flex;}
+  .ocr-ventana{background:var(--verde2);border:1px solid rgba(255,255,255,.2);border-radius:18px;
+               padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto;color:var(--txt);}
+  .ocr-ventana h3{margin:0 0 8px;color:var(--oro2);font-size:1.05rem;}
+  .ocr-ventana p{font-size:.88rem;line-height:1.45;margin:0 0 10px;opacity:.92;}
+  .ocr-foto{width:100%;border-radius:12px;margin:4px 0 10px;display:block;}
+  .ocr-carta{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:.9rem;}
+  .ocr-carta b{color:var(--oro2);}
+  .ocr-carta ul{margin:4px 0 0;padding-left:18px;}
+  .ocr-carta .falta{color:#ffb4a8;font-weight:700;}
+  .ocr-aviso{background:#fdecea;color:#922;border-left:4px solid var(--rojo);border-radius:8px;
+             padding:8px 10px;font-size:.85rem;margin-bottom:10px;}
+  /* Cámara a pantalla completa con recuadro guía */
+  .ocr-camara{position:fixed;inset:0;background:#000;z-index:60;display:none;}
+  .ocr-camara.abierto{display:block;}
+  .ocr-camara video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .ocr-guia{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+            width:78vw;max-width:440px;aspect-ratio:1/1.15;border:3px solid var(--oro);border-radius:14px;
+            box-shadow:0 0 0 100vmax rgba(0,0,0,.45);}
+  .ocr-guia::before,.ocr-guia::after{content:"";position:absolute;left:8%;right:8%;border-top:2px dashed rgba(232,184,75,.7);}
+  .ocr-guia::before{top:30%;} .ocr-guia::after{top:58%;}
+  .ocr-instruccion{position:absolute;left:0;right:0;top:max(14px,env(safe-area-inset-top));padding:0 18px;
+                   text-align:center;color:#fff;font-size:.9rem;font-weight:700;text-shadow:0 1px 3px #000;}
+  .ocr-controles{position:absolute;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));
+                 display:flex;align-items:center;justify-content:space-around;}
+  .ocr-disparo{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:var(--oro);cursor:pointer;}
+  .ocr-cancelar-cam{background:none;border:none;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
+                    text-shadow:0 1px 3px #000;min-width:90px;}
+  .ocr-hueco{min-width:90px;}
   .label{font-size:.8rem;opacity:.85;margin:10px 0 6px;font-weight:600;}
   .palos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
   .palo-btn{padding:12px 4px;border:2px solid rgba(255,255,255,.2);border-radius:12px;
@@ -49,6 +85,7 @@
   .val-btn:disabled{opacity:.25;cursor:not-allowed;}
   .carta-box{border:1px dashed rgba(255,255,255,.25);border-radius:14px;padding:10px 12px;margin-bottom:10px;}
   .carta-box.muestra{border-color:var(--oro);background:rgba(232,184,75,.08);}
+  .carta-box.repetida{border:2px solid var(--rojo);background:rgba(192,57,43,.18);}
   .carta-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
   .carta-head strong{font-size:.9rem;}
   .carta-actual{font-size:.85rem;color:var(--oro2);font-weight:700;min-height:1.1em;}
@@ -88,7 +125,7 @@
 </head>
 <body>
   <h1>Truco Uruguayo</h1>
-  <div class="sub">La app que te ayuda a entender, practicar y disfrutar el turco uruguayo.</div>
+  <div class="sub">La app que te ayuda a entender, practicar y disfrutar el truco uruguayo.</div>
 
   <div class="panel">
     <h2>🃏 La Muestra</h2>
@@ -103,7 +140,13 @@
   </div>
 
   <div class="panel">
-    <h2>✋ Tu mano (3 cartas)</h2>
+    <h2>✋ Tu mano (3 cartas)
+      <button type="button" class="btn-camara" id="abrir-ocr" aria-label="Cargar mis cartas con la cámara">
+      <svg class="icono-camara" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg></button></h2>
     <div class="carta-box" data-slot="0">
       <div class="carta-head"><strong>Carta 1</strong><span class="carta-actual" data-echo="0">— sin elegir —</span></div>
       <div class="label">Palo</div><div class="palos" data-palos="0"></div>
@@ -130,11 +173,11 @@
       <div id="senas"></div>
     </div>
     <div class="res-card">
-      <h3>Envido:</h3>
+      <h3>Envido (Máximo: 37 pts):</h3>
       <div id="envido"></div>
     </div>
     <div class="res-card">
-      <h3>🌸 Flor:</h3>
+      <h3>🌸 Flor (Máximo: 47 pts):</h3>
       <div id="flor"></div>
     </div>
   </div>
@@ -146,12 +189,33 @@
     <button class="btn-primary" id="descargar">⬇️ Descargar PDF de ayuda</button>
   </div>
 
+  <!-- ===== Carga de cartas con la cámara (OCR) ===== -->
+  <div class="ocr-fondo" id="ocr-ventana" role="dialog" aria-modal="true" aria-labelledby="ocr-titulo">
+    <div class="ocr-ventana">
+      <h3 id="ocr-titulo">📷 Cargar mis cartas con la cámara</h3>
+      <div id="ocr-contenido"></div>
+    </div>
+  </div>
+  <div class="ocr-camara" id="ocr-camara">
+    <video id="ocr-video" playsinline muted autoplay></video>
+    <div class="ocr-guia" id="ocr-guia"></div>
+    <div class="ocr-instruccion">Ubicá tus 3 cartas APILADAS dentro del recuadro.<br>
+      Que se vea entero el número y el borde de arriba de cada carta.</div>
+    <div class="ocr-controles">
+      <button type="button" class="ocr-cancelar-cam" id="ocr-cancelar-cam">Cancelar</button>
+      <button type="button" class="ocr-disparo" id="ocr-disparo" aria-label="Sacar foto"></button>
+      <span class="ocr-hueco"></span>
+    </div>
+  </div>
+  <input type="file" id="ocr-archivo" accept="image/*" capture="environment" hidden>
+
   <footer>
     Truco Uruguayo · Asistente de señas y calculadora de puntos.<br>
     Agregala a tu pantalla de inicio para acceso directo 📱<br>
     SELB
   </footer>
 
+<script src="ocr-cartas.js"></script>
 <script>
 /* ============ MODELO DE DATOS ============ */
 const PALOS = [
@@ -367,6 +431,7 @@ function selValor(slot,v,btn){
 }
 function echo(slot){
   const o=slotObj(slot);
+  document.querySelector(`.carta-box[data-slot="${slot}"]`).classList.remove('repetida');
   const el=document.querySelector(`[data-echo="${slot}"]`);
   if(o.palo&&o.valor) el.textContent=o.valor+' de '+nombrePalo(o.palo);
   else if(o.valor) el.textContent=o.valor+' de …';
@@ -381,11 +446,34 @@ document.getElementById('calcular').onclick=()=>{
   if(!completa(estado.muestra)){ return mostrarErr('Elegí la carta de la muestra (palo y valor).'); }
   if(!estado.mano.every(completa)){ return mostrarErr('Completá las 3 cartas de tu mano (palo y valor cada una).'); }
   // detectar cartas repetidas (misma carta física)
-  const all=[estado.muestra,...estado.mano].map(c=>c.valor+'-'+c.palo);
-  const dup=all.find((x,i)=>all.indexOf(x)!==i);
-  if(dup){ return mostrarErr('Hay cartas repetidas: en una baraja no puede haber dos cartas iguales. Revisá tu selección.'); }
+  const rep=cartasRepetidas();
+  if(rep.length){
+    const lista = rep.length===1 ? rep[0] : rep.slice(0,-1).join('; ')+' y '+rep[rep.length-1];
+    const msg='Hay cartas repetidas: '+lista+'. En una baraja no puede haber dos cartas iguales; corregí tu selección.';
+    return mostrarErr(msg);
+  }
   render();
 };
+/* Devuelve frases describiendo cada repetición, p. ej.
+   "la Carta 2 es igual a la muestra (5 de Oro)" o "la Carta 1 y la Carta 3 son iguales (7 de Espada)". */
+function cartasRepetidas(){
+  const cartas=[{nom:'la muestra',slot:'muestra',c:estado.muestra},
+    ...estado.mano.map((c,i)=>({nom:'la Carta '+(i+1),slot:String(i),c}))];
+  const grupos={};
+  cartas.forEach(x=>{ const k=x.c.valor+'-'+x.c.palo; (grupos[k]=grupos[k]||[]).push(x); });
+  document.querySelectorAll('.carta-box').forEach(b=>b.classList.remove('repetida'));
+  const frases=[];
+  Object.values(grupos).filter(g=>g.length>1).forEach(g=>{
+    g.forEach(x=>document.querySelector(`.carta-box[data-slot="${x.slot}"]`).classList.add('repetida'));
+    const carta=nombreCartaLargo(g[0].c);
+    const esMuestra=g[0].slot==='muestra';
+    const mano=(esMuestra?g.slice(1):g).map(x=>x.nom);
+    const nombres = mano.length===1 ? mano[0] : mano.slice(0,-1).join(', ')+' y '+mano[mano.length-1];
+    if(esMuestra) frases.push(nombres+(mano.length>1?' son iguales':' es igual')+' a la muestra ('+carta+')');
+    else frases.push(nombres+' son iguales ('+carta+')');
+  });
+  return frases;
+}
 function mostrarErr(m){ const e=document.getElementById('error'); e.textContent='⚠️ '+m; e.style.display='block';
   document.getElementById('resultado').style.display='none'; }
 
@@ -444,6 +532,7 @@ document.getElementById('limpiar').onclick=()=>{
   estado.muestra=null; estado.mano=[null,null,null];
   document.querySelectorAll('.palo-btn,.val-btn').forEach(b=>b.classList.remove('sel'));
   document.querySelectorAll('.carta-actual').forEach(e=>e.textContent='— sin elegir —');
+  document.querySelectorAll('.carta-box').forEach(b=>b.classList.remove('repetida'));
   document.getElementById('resultado').style.display='none';
   document.getElementById('error').style.display='none';
   window.scrollTo({top:0,behavior:'smooth'});
@@ -454,12 +543,156 @@ document.getElementById('descargar').onclick=()=>{
   const url = new URL('TRUCO.pdf', window.location.href);
   url.searchParams.set('v', Date.now().toString());
   a.href = url.toString();
-  a.download = 'Reglas-Truco-Uruguayo.pdf';
+  a.download = 'TRUCO.pdf';
   document.body.appendChild(a); a.click(); a.remove();
 };
 
+/* ============ CARGA DE CARTAS CON LA CÁMARA (OCR) ============
+   Pasos: ventana inicial → cámara con recuadro guía → confirmar foto →
+   análisis (ocr-cartas.js) → mostrar lo detectado → cargar en "Tu mano". */
+const ocr = { stream:null, foto:null };
+const $ = id => document.getElementById(id);
+
+function ocrPantalla(html){ $('ocr-contenido').innerHTML = html; $('ocr-ventana').classList.add('abierto'); }
+function ocrBotones(botones){
+  return botones.map(b=>`<button type="button" class="${b.clase}" id="${b.id}">${b.texto}</button>`).join('');
+}
+function ocrInicio(){
+  ocrPantalla(`<p>Sacale una foto a tus 3 cartas y la app las carga sola.</p>
+    <p>Poné las cartas <b>apiladas</b>, una sobre otra, de forma que se vea la parte de arriba de cada una:
+    el <b>número</b> completo y el <b>borde</b> (la línea con cortes) que indica el palo.</p>
+    ${ocrBotones([{clase:'btn-primary',id:'ocr-sacar',texto:'Sacar Foto de mi Mano'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
+  $('ocr-sacar').onclick = ocrAbrirCamara;
+  $('ocr-cancelar').onclick = ocrCerrar;
+}
+function ocrDetenerCamara(){
+  if(ocr.stream){ ocr.stream.getTracks().forEach(t=>t.stop()); ocr.stream=null; }
+  $('ocr-video').srcObject = null;
+  $('ocr-camara').classList.remove('abierto');
+}
+function ocrCerrar(){
+  ocrDetenerCamara();
+  $('ocr-ventana').classList.remove('abierto');
+  $('ocr-contenido').innerHTML = '';
+  $('ocr-archivo').value = '';
+  ocr.foto = null;
+}
+async function ocrAbrirCamara(){
+  // Sin cámara integrada disponible (por ejemplo, página sin https): se usa la cámara del teléfono
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ $('ocr-archivo').click(); return; }
+  try{
+    ocr.stream = await navigator.mediaDevices.getUserMedia({audio:false,
+      video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1080}}});
+    const v = $('ocr-video'); v.srcObject = ocr.stream;
+    $('ocr-ventana').classList.remove('abierto');
+    $('ocr-camara').classList.add('abierto');
+    await v.play().catch(()=>{});
+  }catch(e){
+    ocrDetenerCamara();
+    ocrPantalla(`<div class="ocr-aviso">No se pudo abrir la cámara dentro de la app (puede que no hayas dado permiso).</div>
+      <p>Podés sacar la foto con la cámara del teléfono. Acordate: cartas apiladas, mostrando el número y el borde de arriba de cada una.</p>
+      ${ocrBotones([{clase:'btn-primary',id:'ocr-alt',texto:'Sacar Foto de mi Mano'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
+    $('ocr-alt').onclick = ()=>$('ocr-archivo').click();
+    $('ocr-cancelar').onclick = ocrCerrar;
+  }
+}
+/* Recorta del video la zona del recuadro guía (con un margen) */
+function ocrCapturar(){
+  const v=$('ocr-video'), vw=v.videoWidth, vh=v.videoHeight;
+  if(!vw||!vh) return;
+  const rv=v.getBoundingClientRect(), rg=$('ocr-guia').getBoundingClientRect();
+  const esc=Math.max(rv.width/vw, rv.height/vh);                 // object-fit: cover
+  const ox=(rv.width-vw*esc)/2, oy=(rv.height-vh*esc)/2;
+  const mx=rg.width*0.08, my=rg.height*0.06;
+  let sx=(rg.left-rv.left-ox-mx)/esc, sy=(rg.top-rv.top-oy-my)/esc;
+  let sw=(rg.width+2*mx)/esc, sh=(rg.height+2*my)/esc;
+  sx=Math.max(0,sx); sy=Math.max(0,sy); sw=Math.min(vw-sx,sw); sh=Math.min(vh-sy,sh);
+  const k=Math.min(1, 1200/sw), c=document.createElement('canvas');
+  c.width=Math.round(sw*k); c.height=Math.round(sh*k);
+  c.getContext('2d').drawImage(v, sx,sy,sw,sh, 0,0,c.width,c.height);
+  ocrDetenerCamara();
+  ocr.foto=c;
+  ocrPantalla(`<p>¿Querés usar esta foto?</p><img class="ocr-foto" src="${c.toDataURL('image/jpeg',0.85)}" alt="Foto de tus cartas">
+    ${ocrBotones([{clase:'btn-primary',id:'ocr-usar',texto:'Usar esta foto'},{clase:'btn-ghost',id:'ocr-otra',texto:'Sacar otra foto'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
+  $('ocr-usar').onclick=()=>ocrAnalizar(ocr.foto);
+  $('ocr-otra').onclick=ocrAbrirCamara;
+  $('ocr-cancelar').onclick=ocrCerrar;
+}
+/* Foto tomada con la cámara del teléfono (cuando no se puede usar la cámara integrada) */
+$('ocr-archivo').onchange=e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  const img=new Image(), url=URL.createObjectURL(f);
+  img.onload=()=>{
+    const k=Math.min(1,1400/img.naturalWidth), c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    ocrAnalizar(c);
+  };
+  img.onerror=()=>{ URL.revokeObjectURL(url); ocrMostrarError('No se pudo abrir la foto.'); };
+  img.src=url;
+};
+function ocrAnalizar(canvas){
+  ocrPantalla(`<p>🔎 Analizando tus cartas…</p><img class="ocr-foto" src="${canvas.toDataURL('image/jpeg',0.7)}" alt="">`);
+  setTimeout(()=>{   // deja que se vea el mensaje antes del cálculo
+    let res;
+    try{
+      const datos=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height);
+      res=OCRCartas.analizar(datos,{anchoMax:900});
+    }catch(err){ return ocrMostrarError('Ocurrió un error al analizar la foto.'); }
+    ocrResultado(res.cartas.slice(0,3), canvas);
+  },60);
+}
+function ocrMostrarError(msg){
+  ocrPantalla(`<div class="ocr-aviso">${msg}</div>
+    ${ocrBotones([{clase:'btn-primary',id:'ocr-otra',texto:'Sacar otra foto'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
+  $('ocr-otra').onclick=ocrAbrirCamara; $('ocr-cancelar').onclick=ocrCerrar;
+}
+function ocrResultado(cartas, canvas){
+  const det=[0,1,2].map(i=>{ const c=cartas[i]; return {valor:c&&c.valor!=null?c.valor:null, palo:c&&c.palo?c.palo:null}; });
+  const completas=det.every(d=>d.valor!=null&&d.palo);
+  const lista=det.map((d,i)=>{
+    const p=PALOS.find(x=>x.id===d.palo);
+    return `<div class="ocr-carta"><b>Carta ${i+1} (detectada):</b><ul>
+      <li>Valor numérico: ${d.valor!=null?d.valor:'<span class="falta">no detectado</span>'}</li>
+      <li>Palo: ${p?p.ic+' '+p.nom:'<span class="falta">no detectado</span>'}</li></ul></div>`;
+  }).join('');
+  const foto=`<img class="ocr-foto" src="${canvas.toDataURL('image/jpeg',0.7)}" alt="Foto analizada">`;
+  if(completas){
+    ocrPantalla(`${foto}${lista}
+      ${ocrBotones([{clase:'btn-primary',id:'ocr-utilizar',texto:'Utilizar Estas Cartas'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
+    $('ocr-utilizar').onclick=()=>ocrCargarMano(det);
+  } else {
+    ocrPantalla(`${foto}<div class="ocr-aviso">No pude leer las 3 cartas. Probá otra foto: cartas apiladas y derechas,
+      dentro del recuadro, con buena luz y mostrando el número y el borde de arriba de cada una.</div>${lista}
+      ${ocrBotones([{clase:'btn-primary',id:'ocr-otra',texto:'Sacar otra foto'},{clase:'btn-ghost',id:'ocr-cancelar',texto:'Cancelar'}])}`);
+    $('ocr-otra').onclick=ocrAbrirCamara;
+  }
+  $('ocr-cancelar').onclick=ocrCerrar;
+}
+/* Completa "Tu mano (3 cartas)" como si el usuario hubiera tocado los botones. No calcula. */
+function ocrCargarMano(det){
+  det.forEach((d,i)=>{
+    const slot=String(i);
+    const bPalo=document.querySelectorAll(`[data-palos="${slot}"] .palo-btn`)[PALOS.findIndex(p=>p.id===d.palo)];
+    const bVal=document.querySelector(`[data-valores="${slot}"] .val-btn[data-v="${d.valor}"]`);
+    if(bPalo) selPalo(slot,d.palo,bPalo);
+    if(bVal) selValor(slot,d.valor,bVal);
+  });
+  document.getElementById('resultado').style.display='none';
+  document.getElementById('error').style.display='none';
+  ocrCerrar();
+  document.querySelector('.carta-box[data-slot="0"]').scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('abrir-ocr').onclick=ocrInicio;
+$('ocr-disparo').onclick=ocrCapturar;
+$('ocr-cancelar-cam').onclick=ocrCerrar;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') ocrCerrar(); });
+
 initSelectores();
-if('serviceWorker' in navigator){ /* opcional para offline */ }
+/* Modo sin conexión: guarda la app en el teléfono para que funcione sin internet */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 </script>
 </body>
 </html>
